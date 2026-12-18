@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** none
 - **Started:** 2026-12-18T15:15:36Z
-- **Last updated:** 2026-12-18T22:48:46Z
+- **Last updated:** 2026-12-18T23:45:00Z
 
 ## Partner evidence
 
@@ -29,3 +29,6 @@ First version. A scoring engine with 22 weighted checks across access, discovera
 
 ### 2026-12-18 - defdc58
 Ran the first real audits against a Convex deployment. Fetch, policy files and both Firecrawl steps worked on convex.dev, stripe.com and linear.app. The Anchor Browser step returned 402 (no credits), which exposed a scoring bug: a failure on Anchor's side cost the audited site 6 points. Service-side failures (no credits, auth, rate limit, outage, timeout) are now skipped rather than scored, and the report shows Anchor's reason. Added a test for it, 18 tests in all (`convex/engine.ts`, `convex/lib/audit.ts`, `tests/audit.test.ts`). Deployed Convex to production and the frontend to Cloudflare Pages, then seeded the leaderboard with 18 public sites.
+
+### 2026-12-18 - working tree
+Recorded and published the demo video (https://youtu.be/3-nToq7fClk): a live audit of paystack.com on the production app, captured from headless Chrome, with narration and captions. Submitted Legible to Build Break Week 1. The Anchor Browser agent step is wired up but skipped on production until the account has credits (`convex/engine.ts`).
