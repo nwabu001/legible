@@ -1,0 +1,15 @@
+# Legible
+
+> Legible is a free, open-source AI-readiness audit. It checks how well AI agents such as ChatGPT, Claude and Perplexity can reach, read, understand and act on a website, scores it from 0 to 100 with a grade from A to F, drafts an llms.txt file and lists the fixes that recover the most points.
+
+Legible runs 22 weighted checks across five categories: AI access, discoverability, readability, structure and actionability. Deep checks render the page with Firecrawl and send a live Anchor Browser agent to complete a navigation task.
+
+## Product
+
+- [Audit a site](/): Enter a URL to get a full AI-readiness report
+- [Leaderboard](/leaderboard): The most legible sites audited so far
+- [Methodology](/methodology): Every check, its weight and what passes
+
+## API
+
+- [API and badge](/api): JSON endpoints for CI and an SVG grade badge

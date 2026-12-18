@@ -1,0 +1,49 @@
+{
+  "name": "legible",
+  "version": "1.0.0",
+  "description": "Legible: a Lighthouse for AI agents. Audits how well AI agents can read and use a website.",
+  "scripts": {
+    "dev": "npm-run-all --parallel dev:backend dev:frontend",
+    "dev:backend": "convex dev",
+    "dev:frontend": "vite --open",
+    "build": "tsc -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json && tsc -p convex/tsconfig.json",
+    "test": "vitest run",
+    "deploy": "convex deploy --cmd \"npm run build\""
+  },
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@convex-dev/rate-limiter": "^0.5.0",
+    "@mendable/firecrawl-js": "^4.60.1",
+    "@sentry/node": "^11.28.0",
+    "@sentry/react": "^11.28.0",
+    "convex": "^1.52.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "npm-run-all2": "^9.1.0",
+    "typescript": "~5.9",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "type": "module",
+  "keywords": [
+    "ai-agents",
+    "llms.txt",
+    "seo",
+    "convex",
+    "build-break"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}

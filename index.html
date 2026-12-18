@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Legible · See your website the way AI agents do</title>
+    <meta name="description" content="Legible audits how well AI agents can read and use your website. 22 checks, a grade from A to F, a generated llms.txt and the fixes that matter most." />
+    <meta name="theme-color" content="#0B1020" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Legible · Lighthouse for AI agents" />
+    <meta property="og:description" content="Find out what ChatGPT, Claude and Perplexity actually see on your site, and fix it." />
+    <meta property="og:image" content="/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"WebApplication","name":"Legible","applicationCategory":"DeveloperApplication","description":"AI-readiness audits for websites: how well AI agents can read and use a site.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+    </script>
+  </head>
+  <body>
+    <noscript>
+      <main style="font-family: system-ui; padding: 40px; max-width: 640px">
+        <h1>Legible</h1>
+        <p>Legible audits how well AI agents can read and use a website: robots.txt access for AI search and assistant agents, llms.txt, server-rendered content, structured data and a live browser-agent task. It gives a score from 0 to 100, a grade and a prioritised list of fixes. This app needs JavaScript; the public API is documented at /api.</p>
+      </main>
+    </noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
