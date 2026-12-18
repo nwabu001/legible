@@ -438,7 +438,7 @@ export function scoreAudit(input: AuditInputs): AuditResult {
     checks.push(
       a.status === "unavailable"
         ? mk("agent_task", "action", 6, "A live agent completed a task", "skip",
-            "The live agent test couldn't run this time because Anchor Browser was unavailable, so it doesn't count toward the score.")
+            `The live agent test couldn't run this time because Anchor Browser was unavailable${a.error ? ` (${a.error.slice(0, 120)})` : ""}, so it doesn't count toward the score.`)
         : a.found && a.status === "success"
         ? mk("agent_task", "action", 6, "A live agent completed a task", "pass",
             `An Anchor Browser agent found the page a visitor needs${a.steps ? ` in ${a.steps} steps` : ""}${a.durationMs ? ` (${(a.durationMs / 1000).toFixed(0)} s)` : ""}.${a.summary ? ` It reported: "${a.summary.slice(0, 200)}"` : ""}`,
