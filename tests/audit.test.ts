@@ -159,6 +159,13 @@ describe("scoring", () => {
     expect(good.score).toBeGreaterThan(bad.score);
   });
 
+  it("skips the live agent check when Anchor Browser itself is unavailable", () => {
+    const none = scoreAudit(inputs({}));
+    const down = scoreAudit(inputs({ agent: { status: "unavailable", found: false, error: "Anchor Browser 402: Insufficient credits balance" } }));
+    expect(down.checks.find((c) => c.id === "agent_task")?.status).toBe("skip");
+    expect(down.score).toBe(none.score);
+  });
+
   it("handles a site that doesn't answer", () => {
     const r = scoreAudit(inputs({ homepage: null, robots: null, llms: null, llmsFull: null, sitemap: null, markdown: null }));
     expect(r.checks.find((c) => c.id === "reachable")?.status).toBe("fail");

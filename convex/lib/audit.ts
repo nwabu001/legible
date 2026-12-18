@@ -52,7 +52,7 @@ export type Fetched = {
 } | null;
 
 export type AgentRun = {
-  status: "success" | "partial" | "failed";
+  status: "success" | "partial" | "failed" | "unavailable";
   found: boolean;
   url?: string;
   summary?: string;
@@ -436,7 +436,10 @@ export function scoreAudit(input: AuditInputs): AuditResult {
   if (input.agent) {
     const a = input.agent;
     checks.push(
-      a.found && a.status === "success"
+      a.status === "unavailable"
+        ? mk("agent_task", "action", 6, "A live agent completed a task", "skip",
+            "The live agent test couldn't run this time because Anchor Browser was unavailable, so it doesn't count toward the score.")
+        : a.found && a.status === "success"
         ? mk("agent_task", "action", 6, "A live agent completed a task", "pass",
             `An Anchor Browser agent found the page a visitor needs${a.steps ? ` in ${a.steps} steps` : ""}${a.durationMs ? ` (${(a.durationMs / 1000).toFixed(0)} s)` : ""}.${a.summary ? ` It reported: "${a.summary.slice(0, 200)}"` : ""}`,
             { evidence: a.url ? [a.url] : undefined })

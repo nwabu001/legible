@@ -17,7 +17,7 @@ import type { PageLink } from "./lib/llms";
 import { isPrivateAddress } from "./lib/url";
 import { readAgentResult } from "./lib/agent";
 
-const USER_AGENT = "LegibleBot/1.0 (+https://github.com/legible-audit/legible; AI-readiness audit)";
+const USER_AGENT = "LegibleBot/1.0 (+https://github.com/nwabu001/legible; AI-readiness audit)";
 const MAX_BYTES = 3 * 1024 * 1024;
 const ANCHOR_API = "https://api.anchorbrowser.io/v1";
 
@@ -168,6 +168,17 @@ async function anchor(path: string, init: RequestInit & { timeoutMs?: number } =
   }
 }
 
+/**
+ * True when the failure is Anchor Browser's side (no credits, auth, rate limit,
+ * outage or our own timeout), not the audited site's. Those runs are skipped
+ * rather than scored, so a service problem never costs a site points.
+ */
+function anchorUnavailable(e: unknown): boolean {
+  if (e instanceof Error && e.name === "AbortError") return true;
+  const code = Number(/^Anchor Browser (\d{3})/.exec(e instanceof Error ? e.message : "")?.[1]);
+  return [401, 402, 403, 409, 429].includes(code) || code >= 500;
+}
+
 async function runAnchorAgent(ctx: ActionCtx, auditId: Id<"audits">, url: string): Promise<AgentRun> {
   const started = Date.now();
   let sessionId: string | undefined;
@@ -187,7 +198,8 @@ async function runAnchorAgent(ctx: ActionCtx, auditId: Id<"audits">, url: string
     const out = readAgentResult(res);
     return { status: out.found ? "success" : "partial", ...out, durationMs: Date.now() - started };
   } catch (e) {
-    return { status: "failed", found: false, error: e instanceof Error ? e.message : String(e), durationMs: Date.now() - started };
+    const error = e instanceof Error ? e.message : String(e);
+    return { status: anchorUnavailable(e) ? "unavailable" : "failed", found: false, error, durationMs: Date.now() - started };
   } finally {
     if (sessionId) await anchor(`/sessions/${encodeURIComponent(sessionId)}`, { method: "DELETE" }).catch(() => undefined);
   }
@@ -256,8 +268,9 @@ export const run = internalAction({
         ? (async () => {
             await step("agent", "running");
             const a = await runAnchorAgent(ctx, auditId, finalUrl);
-            await step("agent", a?.status === "failed" ? "failed" : "done",
-              a?.status === "failed" ? "The agent couldn't finish" : a?.found ? "Found what a visitor needs" : "Couldn't find it");
+            await step("agent", a?.status === "unavailable" ? "skipped" : a?.status === "failed" ? "failed" : "done",
+              a?.status === "unavailable" ? "Anchor Browser was unavailable, so this check was skipped"
+                : a?.status === "failed" ? "The agent couldn't finish" : a?.found ? "Found what a visitor needs" : "Couldn't find it");
             return a;
           })()
         : Promise.resolve(undefined);
