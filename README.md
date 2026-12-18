@@ -9,6 +9,15 @@
   <b>reach</b>, <b>read</b>, <b>understand</b> and <b>act on</b> a website, then tells you exactly what to fix.
 </p>
 
+<p align="center">
+  <a href="https://legible-a0l.pages.dev"><b>Try it live: legible-a0l.pages.dev</b></a> ·
+  <a href="https://legible-a0l.pages.dev/leaderboard">Leaderboard</a> ·
+  <a href="https://legible-a0l.pages.dev/methodology">Methodology</a> ·
+  <a href="hackathon.md">Build log</a>
+</p>
+
+<p align="center">Built for <a href="https://buildbreak.sh">Build Break</a> with Convex, Firecrawl, Anchor Browser and Sentry.</p>
+
 ---
 
 ## Why
@@ -96,17 +105,17 @@ Cloudflare Pages: run `npx convex deploy --cmd 'npm run build'` (it sets `VITE_C
 
 ```bash
 # Start an audit
-curl -X POST https://<deployment>.convex.site/api/v1/audits \
+curl -X POST https://exciting-toad-348.convex.site/api/v1/audits \
   -H 'content-type: application/json' -d '{"url":"https://example.com"}'
 
 # Poll it
-curl "https://<deployment>.convex.site/api/v1/audits/status?id=<auditId>"
+curl "https://exciting-toad-348.convex.site/api/v1/audits/status?id=<auditId>"
 
 # Latest score for a domain
-curl "https://<deployment>.convex.site/api/v1/score?domain=example.com"
+curl "https://exciting-toad-348.convex.site/api/v1/score?domain=example.com"
 
 # Badge
-![AI-ready](https://<deployment>.convex.site/badge?domain=example.com)
+![AI-ready](https://exciting-toad-348.convex.site/badge?domain=example.com)
 ```
 
 ## Safety

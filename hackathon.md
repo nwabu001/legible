@@ -1,31 +1,31 @@
-# Legible
+# Hackathon log
 
 - **Project:** Legible
 - **Event:** Build Break
 - **What it does:** Audits how well AI agents can reach, read, understand and act on a website, with a 0 to 100 score, a ranked fix list, a drafted llms.txt, a live browser-agent test, a badge, weekly monitoring and a CI API.
-- **Live app:** not deployed
-- **Repo:** none
-- **Frontend:** Cloudflare Pages
-- **Convex deployment:** not deployed
+- **Live app:** https://legible-a0l.pages.dev
+- **Repo:** https://github.com/nwabu001/legible
+- **Frontend:** Other
+- **Convex deployment:** https://exciting-toad-348.convex.cloud
 - **Components:** @convex-dev/rate-limiter
 - **Partner stack:** convex, firecrawl, sentry, anchorbrowser
-- **Convex features:** queries, mutations, actions, scheduler, cron jobs, HTTP actions, search index, components, realtime subscriptions
+- **Convex features:** schema, indexes, full-text search, queries, mutations, actions, scheduled functions, crons, HTTP actions, realtime queries, registered component
 - **Auth:** none
-- **AI models:** Anchor Browser agent (perform-web-task)
-- **Started:** 2026-12-17
-- **Last updated:** 2026-12-17T15:45:00Z
+- **AI models:** none
+- **Started:** 2026-12-18T15:15:36Z
+- **Last updated:** 2026-12-18T22:48:46Z
 
 ## Partner evidence
 
 - **Convex:** stores audits, sites and totals, streams step-by-step progress to the report through realtime queries, runs the audit engine as a scheduled Node action, re-audits watched sites with a weekly cron, serves the badge and public API as HTTP actions, and rate-limits with the rate-limiter component (`convex/schema.ts`, `convex/audits.ts`, `convex/engine.ts`, `convex/crons.ts`, `convex/http.ts`, `convex/convex.config.ts`)
 - **Firecrawl:** renders each audited homepage to Markdown to measure how much content needs JavaScript, and maps the site to count the pages an agent can reach and to draft llms.txt (`convex/engine.ts`, `package.json`)
 - **Sentry:** captures frontend errors through an error boundary and backend audit failures from the Convex action (`src/main.tsx`, `convex/engine.ts`, `package.json`)
-- **Anchor Browser:** starts a browser session, runs a navigation-only agent task to find pricing or contact details, streams its live view into the report and deletes the session afterwards (`convex/engine.ts`, `src/pages/Report.tsx`)
+- **Anchor Browser:** starts a browser session, runs a navigation-only agent task to find pricing or contact details, streams its live view into the report and ends the session afterwards (`convex/engine.ts`, `src/pages/Report.tsx`)
 
 ## Log
 
-### 2026-12-17
+### 2026-12-18 - 4f0b759
+First version. A scoring engine with 22 weighted checks across access, discoverability, readability, structure and actionability, an RFC 9309 robots.txt parser, an llms.txt validator and generator, SSRF-safe URL handling, a badge renderer and 17 unit tests (`convex/lib/`, `tests/audit.test.ts`). Convex schema with indexes and a domain search index, the audit lifecycle with rate limits, the Firecrawl and Anchor Browser engine, a weekly monitoring cron and the public HTTP API and badge (`convex/schema.ts`, `convex/audits.ts`, `convex/engine.ts`, `convex/crons.ts`, `convex/http.ts`). React app with home, live report, leaderboard, methodology and API pages, plus the logo and brand system (`src/`, `brand/`). Hosting set up for Cloudflare Pages (`public/_redirects`, `public/_headers`).
 
-- working tree: scoring engine with 22 weighted checks, robots.txt parser (RFC 9309), llms.txt validator and generator, SSRF-safe URL handling, badge renderer, 17 unit tests
-- working tree: Convex schema, audit lifecycle, rate limits, Firecrawl and Anchor Browser engine, weekly monitoring cron, public HTTP API and badge
-- working tree: React app with home, live report, leaderboard, methodology and API pages, logo and brand system
+### 2026-12-18 - defdc58
+Ran the first real audits against a Convex deployment. Fetch, policy files and both Firecrawl steps worked on convex.dev, stripe.com and linear.app. The Anchor Browser step returned 402 (no credits), which exposed a scoring bug: a failure on Anchor's side cost the audited site 6 points. Service-side failures (no credits, auth, rate limit, outage, timeout) are now skipped rather than scored, and the report shows Anchor's reason. Added a test for it, 18 tests in all (`convex/engine.ts`, `convex/lib/audit.ts`, `tests/audit.test.ts`). Deployed Convex to production and the frontend to Cloudflare Pages, then seeded the leaderboard with 18 public sites.
