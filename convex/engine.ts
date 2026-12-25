@@ -182,6 +182,19 @@ function anchorUnavailable(e: unknown): boolean {
   return [401, 402, 403, 409, 429].includes(code) || code >= 500;
 }
 
+/** Start a browser session, waiting out Anchor Browser's limit on how fast sessions can be created. */
+async function createSession() {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await anchor("/sessions", { method: "POST", body: JSON.stringify({}) });
+    } catch (e) {
+      const limited = e instanceof Error && e.message.startsWith("Anchor Browser 429");
+      if (!limited || attempt === 4) throw e;
+      await new Promise((r) => setTimeout(r, 6000 + 4000 * attempt + Math.random() * 3000));
+    }
+  }
+}
+
 /** The pages open in a session right now, or null when Anchor Browser can't say. */
 async function openPages(sessionId: string): Promise<OpenPage[] | null> {
   try {
@@ -195,10 +208,11 @@ async function openPages(sessionId: string): Promise<OpenPage[] | null> {
 }
 
 async function runAnchorAgent(ctx: ActionCtx, auditId: Id<"audits">, url: string): Promise<AgentRun> {
-  const started = Date.now();
+  let started = Date.now();
   let sessionId: string | undefined;
   try {
-    const session = await anchor("/sessions", { method: "POST", body: JSON.stringify({}) });
+    const session = await createSession();
+    started = Date.now();
     sessionId = session?.data?.id;
     const live = session?.data?.live_view_url;
     if (typeof live === "string" && live.startsWith("https://")) {
