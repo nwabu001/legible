@@ -2,7 +2,7 @@
 
 - **Project:** Legible
 - **Event:** Build Break
-- **What it does:** Audits how well AI agents can reach, read, understand and act on a website, with a 0 to 100 score, a ranked fix list, a drafted llms.txt, a live browser-agent test, a badge, weekly monitoring and a CI API.
+- **What it does:** Audits how well AI agents can reach, read, understand and act on a website, with a 0 to 100 score, a ranked fix list, a drafted llms.txt, a live browser-agent test, side-by-side comparison, a badge, weekly monitoring and a CI API.
 - **Live app:** https://legible-a0l.pages.dev
 - **Repo:** https://github.com/nwabu001/legible
 - **Frontend:** Other
@@ -13,14 +13,14 @@
 - **Auth:** none
 - **AI models:** none
 - **Started:** 2026-12-18T15:15:36Z
-- **Last updated:** 2026-12-19T16:56:11Z
+- **Last updated:** 2026-12-25T23:50:09Z
 
 ## Partner evidence
 
 - **Convex:** stores audits, sites and totals, streams step-by-step progress to the report through realtime queries, runs the audit engine as a scheduled Node action, re-audits watched sites with a weekly cron, serves the badge and public API as HTTP actions, and rate-limits with the rate-limiter component (`convex/schema.ts`, `convex/audits.ts`, `convex/engine.ts`, `convex/crons.ts`, `convex/http.ts`, `convex/convex.config.ts`)
 - **Firecrawl:** renders each audited homepage to Markdown to measure how much content needs JavaScript, and maps the site to count the pages an agent can reach and to draft llms.txt (`convex/engine.ts`, `package.json`)
 - **Sentry:** captures frontend errors through an error boundary and backend audit failures from the Convex action (`src/main.tsx`, `convex/engine.ts`, `package.json`)
-- **Anchor Browser:** starts a browser session, runs a navigation-only agent task to find pricing or contact details, streams its live view into the report and ends the session afterwards (`convex/engine.ts`, `src/pages/Report.tsx`)
+- **Anchor Browser:** starts a browser session, runs a navigation-only agent task to find pricing or contact details, streams its live view into the report, reads the session's open pages to confirm the agent's answer and ends the session afterwards (`convex/engine.ts`, `convex/lib/agent.ts`, `src/pages/Report.tsx`)
 
 ## Log
 
@@ -33,5 +33,8 @@ Ran the first real audits against a Convex deployment. Fetch, policy files and b
 ### 2026-12-18 - 89a289f
 Recorded and published the demo video (https://youtu.be/3-nToq7fClk): a live audit of paystack.com on the production app, captured from headless Chrome, with narration and captions. Submitted Legible to Build Break Week 1. The Anchor Browser agent step is wired up but skipped on production until the account has credits (`convex/engine.ts`).
 
-### 2026-12-19 - working tree
+### 2026-12-19 - d19568d
 Turned on Sentry for the live website. Until now only the Convex backend reported errors, because the site had been built without a DSN. Rebuilt and redeployed, then confirmed both paths with test errors: a failed audit from the Convex action and a browser error from the live leaderboard page both arrived in Sentry (`src/main.tsx`, `convex/engine.ts`).
+
+### 2026-12-25 - working tree
+Week 2. The live Anchor Browser agent now runs on production, using the Build Break participant credits. Watching it work exposed a flaw: on paystack.com the live view showed the agent held at a security check while its answer claimed it had found the pricing page. Legible now reads the session's open pages after each run and only credits a page that is really open, reports a security check as "blocked" with its own fix, and skips the check when the browser can't be read. The agent is told never to try to get past a security check (`convex/lib/agent.ts`, `convex/engine.ts`, `convex/lib/audit.ts`). The report has a new card showing what the agent did, stored on the audit (`convex/schema.ts`, `src/pages/Report.tsx`). Added a Compare page that puts two sites side by side (`src/pages/Compare.tsx`, `convex/lib/compare.ts`, `convex/audits.ts`). Fixed the report page overflowing on phones and the cramped live view layout (`src/styles.css`). Seven new tests, 25 in all (`tests/audit.test.ts`).

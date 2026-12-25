@@ -15,7 +15,7 @@ import type { Id } from "./_generated/dataModel";
 import { scoreAudit, type AgentRun, type Fetched } from "./lib/audit";
 import type { PageLink } from "./lib/llms";
 import { isPrivateAddress } from "./lib/url";
-import { readAgentResult } from "./lib/agent";
+import { readAgentResult, verifyClaim, type OpenPage } from "./lib/agent";
 
 const USER_AGENT = "LegibleBot/1.0 (+https://github.com/nwabu001/legible; AI-readiness audit)";
 const MAX_BYTES = 3 * 1024 * 1024;
@@ -128,13 +128,16 @@ const AGENT_PROMPT =
   "Starting from the homepage, find the page where a visitor can see pricing. If the site has no pricing, " +
   "find the page with contact details or the clearest way to get started. Only navigate and read: do not sign in, " +
   "do not fill in or submit any form, do not accept cookies beyond what is needed to read, and do not buy anything. " +
+  "If a security check, CAPTCHA or 'verify you are human' page appears, do not try to get past it: stop and report blocked. " +
+  "Only report a page you have opened and can see, and stay on it when you finish. Never guess an address. " +
   "Report whether you found it, the URL of that page, how many steps it took, and one sentence on what the site offers.";
 
 const AGENT_SCHEMA = {
   type: "object",
   properties: {
     found: { type: "boolean", description: "Whether the pricing, contact or getting-started page was found" },
-    url: { type: "string", description: "URL of the page that was found" },
+    blocked: { type: "boolean", description: "Whether a security check or CAPTCHA stopped you" },
+    url: { type: "string", description: "URL of the page that was found and is open now" },
     steps: { type: "number", description: "How many navigation steps it took" },
     summary: { type: "string", description: "One sentence on what the site offers" },
   },
@@ -179,6 +182,18 @@ function anchorUnavailable(e: unknown): boolean {
   return [401, 402, 403, 409, 429].includes(code) || code >= 500;
 }
 
+/** The pages open in a session right now, or null when Anchor Browser can't say. */
+async function openPages(sessionId: string): Promise<OpenPage[] | null> {
+  try {
+    const res = await anchor(`/sessions/${encodeURIComponent(sessionId)}/pages`);
+    const items: unknown = res?.data?.items;
+    if (!Array.isArray(items)) return null;
+    return items.map((p) => ({ url: String(p?.url ?? ""), title: String(p?.title ?? "") }));
+  } catch {
+    return null;
+  }
+}
+
 async function runAnchorAgent(ctx: ActionCtx, auditId: Id<"audits">, url: string): Promise<AgentRun> {
   const started = Date.now();
   let sessionId: string | undefined;
@@ -195,8 +210,21 @@ async function runAnchorAgent(ctx: ActionCtx, auditId: Id<"audits">, url: string
       timeoutMs: 180000,
       body: JSON.stringify({ url, prompt: AGENT_PROMPT, output_schema: AGENT_SCHEMA, max_steps: 20 }),
     });
-    const out = readAgentResult(res);
-    return { status: out.found ? "success" : "partial", ...out, durationMs: Date.now() - started };
+    const durationMs = Date.now() - started;
+    const { blocked: _blocked, ...claim } = readAgentResult(res);
+    const verdict = verifyClaim({ ...claim, blocked: _blocked }, sessionId ? await openPages(sessionId) : null);
+    if (verdict === "unknown") {
+      return { status: "unavailable", found: false, error: "the agent's browser couldn't be read to confirm its answer", durationMs };
+    }
+    if (verdict === "confirmed") return { status: "success", ...claim, verified: true, durationMs };
+    if (verdict === "blocked") return { status: "blocked", found: false, verified: true, durationMs };
+    return {
+      status: "partial",
+      found: false,
+      verified: true,
+      durationMs,
+      summary: verdict === "unconfirmed" ? "The agent named a page, but its browser wasn't on it, so Legible doesn't count it." : claim.summary,
+    };
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
     return { status: anchorUnavailable(e) ? "unavailable" : "failed", found: false, error, durationMs: Date.now() - started };
@@ -270,6 +298,7 @@ export const run = internalAction({
             const a = await runAnchorAgent(ctx, auditId, finalUrl);
             await step("agent", a?.status === "unavailable" ? "skipped" : a?.status === "failed" ? "failed" : "done",
               a?.status === "unavailable" ? "Anchor Browser was unavailable, so this check was skipped"
+                : a?.status === "blocked" ? "Stopped by a security check"
                 : a?.status === "failed" ? "The agent couldn't finish" : a?.found ? "Found what a visitor needs" : "Couldn't find it");
             return a;
           })()
@@ -281,7 +310,7 @@ export const run = internalAction({
       await step("score", "running");
       if (!homepage) throw new Error("The homepage didn't respond. Check the address and try again.");
       const result = scoreAudit({ url: finalUrl, homepage, robots, llms, llmsFull, sitemap, markdown, rendered, map, agent });
-      await ctx.runMutation(internal.audits.complete, { auditId, result });
+      await ctx.runMutation(internal.audits.complete, { auditId, result: { ...result, agentRun: agent ?? undefined } });
     } catch (e) {
       if (sentry()) {
         Sentry.captureException(e, { tags: { auditId, domain: audit.domain } });

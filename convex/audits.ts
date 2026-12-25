@@ -4,7 +4,7 @@ import { components, internal } from "./_generated/api";
 import { internalMutation, mutation, query, type MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { InvalidUrlError, normalizeSiteUrl } from "./lib/url";
-import { check, step } from "./schema";
+import { agentRun, check, step } from "./schema";
 
 export const rateLimiter = new RateLimiter(components.rateLimiter, {
   /** Protects partner credits: audits across the whole deployment. */
@@ -126,6 +126,34 @@ export const get = query({
   },
 });
 
+/** The newest finished audit of a domain, plus one in flight if there is one, for the compare page. */
+export const latestForDomain = query({
+  args: { domain: v.string() },
+  handler: async (ctx, { domain }) => {
+    const newest = (status: Doc<"audits">["status"]) =>
+      ctx.db
+        .query("audits")
+        .withIndex("by_domain_status", (q) => q.eq("domain", domain).eq("status", status))
+        .order("desc")
+        .first();
+    const [done, running, queued] = await Promise.all([newest("complete"), newest("running"), newest("queued")]);
+    const active = running ?? queued;
+    return {
+      done: done
+        ? {
+            id: done._id,
+            score: done.score ?? 0,
+            grade: done.grade ?? "F",
+            at: done.completedAt ?? done._creationTime,
+            categories: done.categories ?? [],
+            checks: done.checks ?? [],
+          }
+        : null,
+      active: active ? { id: active._id, step: active.steps.find((s) => s.status === "running")?.label ?? null } : null,
+    };
+  },
+});
+
 /** Score history for one domain, oldest first, for the trend chart. */
 export const history = query({
   args: { domain: v.string() },
@@ -206,6 +234,7 @@ export const complete = internalMutation({
       rawTextPreview: v.string(),
       markdownPreview: v.union(v.string(), v.null()),
       llmsTxt: v.string(),
+      agentRun: v.optional(agentRun),
     }),
   },
   handler: async (ctx, { auditId, result }) => {

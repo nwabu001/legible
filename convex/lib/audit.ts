@@ -52,8 +52,10 @@ export type Fetched = {
 } | null;
 
 export type AgentRun = {
-  status: "success" | "partial" | "failed" | "unavailable";
+  status: "success" | "partial" | "blocked" | "failed" | "unavailable";
   found: boolean;
+  /** True when the result was checked against the page open in the agent's browser. */
+  verified?: boolean;
   url?: string;
   summary?: string;
   steps?: number;
@@ -441,8 +443,12 @@ export function scoreAudit(input: AuditInputs): AuditResult {
             `The live agent test couldn't run this time because Anchor Browser was unavailable${a.error ? ` (${a.error.slice(0, 120)})` : ""}, so it doesn't count toward the score.`)
         : a.found && a.status === "success"
         ? mk("agent_task", "action", 6, "A live agent completed a task", "pass",
-            `An Anchor Browser agent found the page a visitor needs${a.steps ? ` in ${a.steps} steps` : ""}${a.durationMs ? ` (${(a.durationMs / 1000).toFixed(0)} s)` : ""}.${a.summary ? ` It reported: "${a.summary.slice(0, 200)}"` : ""}`,
+            `An Anchor Browser agent found the page a visitor needs${a.steps ? ` in ${a.steps} ${a.steps === 1 ? "step" : "steps"}` : ""}${a.durationMs ? ` (${(a.durationMs / 1000).toFixed(0)} s)` : ""}.${a.summary ? ` It reported: "${a.summary.slice(0, 200)}"` : ""}`,
             { evidence: a.url ? [a.url] : undefined })
+        : a.status === "blocked"
+        ? mk("agent_task", "action", 6, "A live agent completed a task", "fail",
+            "A security check stopped the Anchor Browser agent before it could find pricing or contact details.",
+            { fix: "Let well-behaved agents reach public pages: relax the bot challenge on your homepage, pricing and contact pages, or allow verified agents in your bot-protection settings." })
         : mk("agent_task", "action", 6, "A live agent completed a task", a.status === "partial" ? "warn" : "fail",
             a.error ? `The Anchor Browser agent couldn't finish: ${a.error.slice(0, 200)}` : `The Anchor Browser agent couldn't find pricing or contact details from the homepage.${a.summary ? ` It said: "${a.summary.slice(0, 200)}"` : ""}`,
             { fix: "Link pricing, contact and sign-up pages from the main navigation with clear labels, and avoid hiding them behind hover-only menus or pop-ups." }),

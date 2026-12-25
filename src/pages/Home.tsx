@@ -168,7 +168,7 @@ export function Home() {
       </section>
 
       <section className="container section">
-        <div className="card" style={{ padding: "48px 40px", display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 40, alignItems: "center" }}>
+        <div className="card team-card">
           <div>
             <span className="eyebrow">For teams</span>
             <h2 className="display" style={{ marginTop: 12 }}>Keep it legible after launch.</h2>

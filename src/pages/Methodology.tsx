@@ -57,7 +57,7 @@ const CATEGORIES: { key: string; label: string; intro: string; rows: Row[] }[] =
     rows: [
       { title: "Descriptive links", weight: 3, why: "Few links that say only \"click here\" or \"learn more\"." },
       { title: "Labelled controls", weight: 3, why: "Buttons and inputs have names an agent can read." },
-      { title: "A live agent completed a task", weight: 6, why: "An Anchor Browser agent starts on your homepage and tries to find pricing or a way to contact you, by navigation only. It never fills forms or signs in.", needs: "Anchor Browser" },
+      { title: "A live agent completed a task", weight: 6, why: "An Anchor Browser agent starts on your homepage and tries to find pricing or a way to contact you, by navigation only. It never fills forms, signs in or tries to get past a security check. A pass needs the page it names to be the one open in its browser.", needs: "Anchor Browser" },
     ],
   },
 ];

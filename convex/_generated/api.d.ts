@@ -16,6 +16,7 @@ import type * as http from "../http.js";
 import type * as lib_agent from "../lib/agent.js";
 import type * as lib_audit from "../lib/audit.js";
 import type * as lib_badge from "../lib/badge.js";
+import type * as lib_compare from "../lib/compare.js";
 import type * as lib_html from "../lib/html.js";
 import type * as lib_llms from "../lib/llms.js";
 import type * as lib_robots from "../lib/robots.js";
@@ -37,6 +38,7 @@ declare const fullApi: ApiFromModules<{
   "lib/agent": typeof lib_agent;
   "lib/audit": typeof lib_audit;
   "lib/badge": typeof lib_badge;
+  "lib/compare": typeof lib_compare;
   "lib/html": typeof lib_html;
   "lib/llms": typeof lib_llms;
   "lib/robots": typeof lib_robots;

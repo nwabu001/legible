@@ -29,6 +29,18 @@ export const step = v.object({
   detail: v.optional(v.string()),
 });
 
+/** What the live Anchor Browser agent did, kept so the report can show it after the run. */
+export const agentRun = v.object({
+  status: v.union(v.literal("success"), v.literal("partial"), v.literal("blocked"), v.literal("failed"), v.literal("unavailable")),
+  found: v.boolean(),
+  verified: v.optional(v.boolean()),
+  url: v.optional(v.string()),
+  summary: v.optional(v.string()),
+  steps: v.optional(v.number()),
+  durationMs: v.optional(v.number()),
+  error: v.optional(v.string()),
+});
+
 export default defineSchema({
   audits: defineTable({
     url: v.string(),
@@ -64,6 +76,7 @@ export default defineSchema({
     markdownPreview: v.optional(v.union(v.string(), v.null())),
     llmsTxt: v.optional(v.string()),
     agentLiveViewUrl: v.optional(v.string()),
+    agentRun: v.optional(agentRun),
     error: v.optional(v.string()),
     startedAt: v.optional(v.number()),
     completedAt: v.optional(v.number()),

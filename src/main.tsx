@@ -7,6 +7,7 @@ import { Layout } from "./components/Layout";
 import { Home } from "./pages/Home";
 import { Report } from "./pages/Report";
 import { Leaderboard } from "./pages/Leaderboard";
+import { Compare } from "./pages/Compare";
 import { Methodology } from "./pages/Methodology";
 import { ApiDocs } from "./pages/ApiDocs";
 import { NotFound } from "./pages/NotFound";
@@ -51,6 +52,7 @@ if (!convexUrl) {
                 <Route index element={<Home />} />
                 <Route path="report/:id" element={<Report />} />
                 <Route path="leaderboard" element={<Leaderboard />} />
+                <Route path="compare" element={<Compare />} />
                 <Route path="methodology" element={<Methodology />} />
                 <Route path="api" element={<ApiDocs />} />
                 <Route path="*" element={<NotFound />} />

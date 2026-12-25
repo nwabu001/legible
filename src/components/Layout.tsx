@@ -11,6 +11,7 @@ export function Layout() {
           <Link to="/" aria-label="Legible home"><Brand /></Link>
           <nav className="nav" aria-label="Main">
             <NavLink to="/leaderboard">Leaderboard</NavLink>
+            <NavLink to="/compare">Compare</NavLink>
             <NavLink to="/methodology" className="hide-sm">Methodology</NavLink>
             <NavLink to="/api" className="hide-sm">API &amp; badge</NavLink>
             <a href={GITHUB_URL} target="_blank" rel="noreferrer" aria-label="Source on GitHub" className="hide-sm">{Icon.github}</a>

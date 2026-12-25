@@ -103,6 +103,7 @@ function ReportView({ audit }: { audit: Audit }) {
               {audit.watched ? <>{Icon.check} Watching weekly</> : "Watch weekly"}
             </button>
           ) : null}
+          {done ? <Link className="btn btn-sm" to={`/compare?a=${encodeURIComponent(audit.domain)}`}>Compare</Link> : null}
           {done || failed ? <button className="btn btn-sm btn-primary" onClick={rerun}>Run again</button> : null}
         </div>
       </div>
@@ -124,7 +125,7 @@ function StepIcon({ status }: { status: string }) {
 function Progress({ audit }: { audit: Audit }) {
   const failed = audit.status === "failed";
   return (
-    <div className="grid" style={{ gridTemplateColumns: audit.agentLiveViewUrl ? "minmax(0,1fr) minmax(0,1.3fr)" : "1fr" }}>
+    <div className={audit.agentLiveViewUrl ? "grid grid-live" : "grid"}>
       <div className="card card-pad">
         <div className="card-title">
           <h3>{failed ? "The audit couldn't finish" : "Reading your site like an agent"}</h3>
@@ -169,6 +170,7 @@ function Results({ audit, history, onCopy }: { audit: Audit; history: { score: n
   );
   const passed = checks.filter((c) => c.status === "pass").length;
   const counted = checks.filter((c) => c.status !== "skip").length;
+  const blocked = checks.some((c) => c.id === "reachable" && c.status === "fail");
   const tokenSaving = stats.markdownTokens && stats.htmlTokens > stats.markdownTokens ? Math.round((1 - stats.markdownTokens / stats.htmlTokens) * 100) : null;
 
   return (
@@ -202,7 +204,7 @@ function Results({ audit, history, onCopy }: { audit: Audit; history: { score: n
         <div className="card card-pad kpi">
           <div className="num">{stats.markdownTokens ? stats.markdownTokens.toLocaleString() : "—"}</div>
           <div className="label">tokens as clean Markdown</div>
-          <div className="sub">{tokenSaving !== null ? `${tokenSaving}% less for an agent to read` : "Needs Firecrawl"}</div>
+          <div className="sub">{tokenSaving !== null ? `${tokenSaving}% less for an agent to read` : stats.markdownTokens ? "rendered by Firecrawl" : "Needs Firecrawl"}</div>
         </div>
         <div className="card card-pad kpi">
           <div className="num">{stats.rawWords.toLocaleString()}</div>
@@ -215,6 +217,8 @@ function Results({ audit, history, onCopy }: { audit: Audit; history: { score: n
           <div className="sub">{history.length > 1 ? <Sparkline points={history.map((h) => h.score)} width={160} height={28} /> : "first audit of this site"}</div>
         </div>
       </div>
+
+      {audit.agentRun?.verified ? <AgentCard run={audit.agentRun} blocked={blocked} /> : null}
 
       {fixes.length ? (
         <div className="card card-pad fix-first">
@@ -250,6 +254,47 @@ function Results({ audit, history, onCopy }: { audit: Audit; history: { score: n
       </div>
     </div>
   );
+}
+
+/** What the live agent did, once its browser session has ended. */
+function AgentCard({ run, blocked }: { run: NonNullable<Audit["agentRun"]>; blocked: boolean }) {
+  const found = run.status === "success" && run.found;
+  const page = httpUrl(run.url);
+  return (
+    <div className="card card-pad agent-card">
+      <div className="card-title">
+        <h3>What the live agent did</h3>
+        <span className="hint">Anchor Browser · checked against the page it had open</span>
+      </div>
+      <p className="agent-goal">
+        <span className="faint">Its task</span> Start at the homepage and find pricing, or failing that, how to get in touch or get started.
+      </p>
+      <div className="agent-outcome">
+        <span className={found ? "t-pass" : "t-fail"}>{found ? Icon.check : Icon.x}</span>
+        <div>
+          <strong>{found ? "It got there" : run.status === "blocked" ? "A security check stopped it" : "It didn't find the page"}</strong>
+          {page ? <a className="mono agent-url" href={page} target="_blank" rel="noreferrer nofollow">{page}</a> : null}
+          {run.summary ? <p className="muted">{run.summary}</p> : null}
+          {run.status === "blocked" ? <p className="muted">The site asked the agent to prove it was human. Legible's agent never tries to get past those checks, so a customer's assistant would be stuck here too.</p> : null}
+        </div>
+        {run.durationMs ? <span className="agent-time"><b>{Math.round(run.durationMs / 1000)}</b> seconds</span> : null}
+      </div>
+      {found && blocked ? (
+        <p className="fix agent-note">
+          This agent drives a full browser, so it got through. Assistants that fetch the page directly were turned away.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function httpUrl(url: string | undefined): string | null {
+  try {
+    const u = new URL(url ?? "");
+    return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : null;
+  } catch {
+    return null;
+  }
 }
 
 function AgentsView({ audit }: { audit: Audit }) {

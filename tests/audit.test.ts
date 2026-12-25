@@ -4,8 +4,9 @@ import { isAllowed, parseRobots } from "../convex/lib/robots";
 import { generateLlmsTxt, validateLlmsTxt } from "../convex/lib/llms";
 import { gradeFor, scoreAudit, type AuditInputs } from "../convex/lib/audit";
 import { normalizeSiteUrl, isPrivateAddress, InvalidUrlError } from "../convex/lib/url";
-import { readAgentResult } from "../convex/lib/agent";
+import { readAgentResult, verifyClaim } from "../convex/lib/agent";
 import { badgeSvg } from "../convex/lib/badge";
+import { compareChecks } from "../convex/lib/compare";
 
 const words = (n: number) => Array.from({ length: n }, (_, i) => `word${i}`).join(" ");
 
@@ -205,5 +206,59 @@ describe("badge", () => {
     expect(svg).toContain("A · 93");
     expect(svg.startsWith("<svg")).toBe(true);
     expect(badgeSvg({ label: "<x>" })).toContain("&lt;x&gt;");
+  });
+});
+
+describe("comparing two sites", () => {
+  const row = (id: string, status: string, score: number, weight = 4) =>
+    ({ id, category: "access", title: id, status, score, weight, summary: `${id} ${status}`, fix: status === "pass" ? undefined : `fix ${id}` });
+
+  it("puts each gap on the winning side, biggest first, with the loser's fix", () => {
+    const left = [row("a", "pass", 1), row("b", "warn", 0.5), row("c", "pass", 1, 8), row("d", "pass", 1)];
+    const right = [row("a", "warn", 0.5), row("b", "pass", 1), row("c", "fail", 0, 8), row("d", "pass", 1)];
+    const r = compareChecks(left, right);
+    expect(r.leftAhead.map((g) => [g.id, g.points])).toEqual([["c", 8], ["a", 2]]);
+    expect(r.leftAhead[0].behind.fix).toBe("fix c");
+    expect(r.rightAhead.map((g) => g.id)).toEqual(["b"]);
+    expect(r.tied).toBe(1);
+  });
+
+  it("never counts a check that was skipped or missing on one side as a win", () => {
+    const r = compareChecks([row("a", "pass", 1), row("b", "skip", 0), row("c", "pass", 1)], [row("a", "skip", 0), row("b", "skip", 0)]);
+    expect(r).toEqual({ leftAhead: [], rightAhead: [], tied: 0, notCompared: 2 });
+  });
+
+  it("mirrors when the two sites are swapped", () => {
+    const good = scoreAudit(inputs()).checks;
+    const bad = scoreAudit(inputs({ homepage: ok(SHELL_HTML), llms: missing })).checks;
+    const one = compareChecks(good, bad);
+    const two = compareChecks(bad, good);
+    expect(one.leftAhead).toEqual(two.rightAhead);
+    expect(one.leftAhead.length).toBeGreaterThan(0);
+  });
+});
+
+describe("checking the agent's answer", () => {
+  const claim = { found: true, url: "https://www.acme.test/pricing/" };
+  const at = (url: string, title = "Pricing | Acme") => [{ url: "about:blank", title: "" }, { url, title }];
+
+  it("confirms only a page that is really open", () => {
+    expect(verifyClaim(claim, at("https://acme.test/pricing"))).toBe("confirmed");
+    expect(verifyClaim(claim, at("https://acme.test/"))).toBe("unconfirmed");
+    expect(verifyClaim({ found: true }, at("https://acme.test/"))).toBe("unconfirmed");
+    expect(verifyClaim({ found: false }, at("https://acme.test/"))).toBe("not_found");
+  });
+  it("reports a security check as blocked, even when the agent claims success", () => {
+    expect(verifyClaim(claim, at("https://acme.test/pricing", "Just a moment..."))).toBe("blocked");
+    expect(verifyClaim({ found: false, blocked: true }, at("https://acme.test/", "acme.test"))).toBe("blocked");
+  });
+  it("says nothing when the browser can't be read", () => {
+    expect(verifyClaim(claim, null)).toBe("unknown");
+    expect(verifyClaim(claim, [])).toBe("unknown");
+  });
+  it("scores a blocked agent as a failure with its own fix", () => {
+    const c = scoreAudit(inputs({ agent: { status: "blocked", found: false, verified: true } })).checks.find((x) => x.id === "agent_task");
+    expect(c?.status).toBe("fail");
+    expect(c?.fix).toContain("bot challenge");
   });
 });

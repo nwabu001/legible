@@ -34,7 +34,8 @@ Legible makes it visible in under a minute, with a score, a grade and a ranked l
 - **The agent's-eye view**: the text an AI fetcher sees with no JavaScript, next to the rendered page as Markdown.
 - **Who robots.txt lets in**: 12 named AI agents, split into search, assistant and training. Blocking training is never penalised.
 - **The token tax**: how many tokens an agent burns reading your HTML versus clean Markdown.
-- **A live agent test**: an Anchor Browser agent starts on your homepage and tries to find pricing or contact details. You can watch it live while the audit runs.
+- **A live agent test**: an Anchor Browser agent starts on your homepage and tries to find pricing or contact details. You can watch it live while the audit runs. Legible then checks which page is really open in the agent's browser, so a guessed URL never earns credit, and a site that stops it with a security check is reported as blocked.
+- **Compare**: put two sites side by side to see who leads in each category, every check that differs, and how to close the gap.
 - **A drafted `llms.txt`** built from the pages Legible found, ready to copy or download.
 - **A live SVG badge** for your README or footer.
 - **Weekly monitoring**: watch a site and Legible re-audits it every Monday, with a score history.
@@ -54,7 +55,7 @@ Legible makes it visible in under a minute, with a score, a grade and a ranked l
 ```
 
 1. `audits.start` validates the URL, refuses private and internal addresses, rate-limits per client and per domain, reuses a fresh result when there is one, and schedules the engine.
-2. `engine.run` (a Node action) fetches the homepage, `robots.txt`, `llms.txt`, `llms-full.txt`, the sitemap and a Markdown variant in parallel, following redirects by hand and checking every hop resolves to a public address. In parallel it asks Firecrawl to render and map the site, and asks Anchor Browser to complete a navigation-only task.
+2. `engine.run` (a Node action) fetches the homepage, `robots.txt`, `llms.txt`, `llms-full.txt`, the sitemap and a Markdown variant in parallel, following redirects by hand and checking every hop resolves to a public address. In parallel it asks Firecrawl to render and map the site, and asks Anchor Browser to complete a navigation-only task, then reads the session's open pages to confirm the answer (`convex/lib/agent.ts`).
 3. Every step patches the audit document, so the report page updates live through Convex's realtime queries.
 4. `scoreAudit()` is a pure function with full unit tests. Checks that couldn't run are marked skipped and left out of the score.
 
@@ -64,7 +65,7 @@ Legible makes it visible in under a minute, with a score, a grade and a ranked l
 | --- | --- | --- |
 | **Convex** | Database, realtime queries, mutations, Node actions, scheduler, crons, HTTP API, search index, rate-limiter component | `convex/` |
 | **Firecrawl** | Renders JavaScript pages to Markdown and maps every page an agent can reach | `convex/engine.ts` |
-| **Anchor Browser** | A live browser agent attempts a real task; its live view streams into the report | `convex/engine.ts`, `src/pages/Report.tsx` |
+| **Anchor Browser** | A live browser agent attempts a real task; its live view streams into the report, and its open pages confirm the result | `convex/engine.ts`, `src/pages/Report.tsx` |
 | **Sentry** | Error tracking in the browser and in Convex actions | `src/main.tsx`, `convex/engine.ts` |
 
 ## Run it locally
