@@ -13,7 +13,7 @@
   <a href="https://legible-a0l.pages.dev"><b>Try it live: legible-a0l.pages.dev</b></a> ·
   <a href="https://legible-a0l.pages.dev/leaderboard">Leaderboard</a> ·
   <a href="https://legible-a0l.pages.dev/methodology">Methodology</a> ·
-  <a href="https://youtu.be/3-nToq7fClk">Demo video</a> ·
+  <a href="https://youtu.be/hE3JYo7foTQ">Demo video</a> ·
   <a href="hackathon.md">Build log</a>
 </p>
 
