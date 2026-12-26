@@ -266,6 +266,7 @@ input.search {
 
 /* ------------------------------------------------------------------ report */
 .report-head { padding: 48px 0 28px; display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; align-items: end; }
+.report-head > div:first-child { min-width: 0; max-width: 100%; }
 .report-head h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(36px, 5vw, 56px); line-height: 1; letter-spacing: -0.01em; }
 .report-head .meta { color: var(--muted); font-size: 14px; margin-top: 10px; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
 .favicon { width: 20px; height: 20px; border-radius: 5px; vertical-align: -3px; margin-right: 10px; background: rgba(255,255,255,.06); }

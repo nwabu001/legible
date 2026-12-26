@@ -93,7 +93,7 @@ function ReportView({ audit }: { audit: Audit }) {
             {done && audit.completedAt ? <span>Audited {timeAgo(audit.completedAt)}</span> : null}
             {!done && !failed ? <span className="pulse">Audit in progress</span> : null}
             {failed ? <span className="t-fail">Audit failed</span> : null}
-            {audit.title ? <span className="faint" style={{ maxWidth: 460, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{audit.title}</span> : null}
+            {audit.title ? <span className="faint" style={{ maxWidth: "min(460px, 100%)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{audit.title}</span> : null}
           </div>
         </div>
         <div className="actions">
